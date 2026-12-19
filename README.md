@@ -21,6 +21,6 @@ The image is stored in this browser for this DSH address, so it is still availab
 
 An uploaded demo logo replaces the brand in the expanded sidebar, with the native toggle still visible.
 
-![Custom Atlas brand next to the native sidebar toggle](docs/assets/screenshots/main-light.png)
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="211"
+alt="Custom Atlas brand next to the native sidebar toggle" src="docs/assets/screenshots/main-light.png"> </picture>
 
-[Dark theme](docs/assets/screenshots/main-dark.png)

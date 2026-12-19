@@ -18,6 +18,6 @@
 
 展开的侧栏显示上传的演示标识，原生侧栏按钮仍可见。
 
-![展开的侧栏在原生侧栏按钮旁显示自定义 Atlas 标识](docs/assets/screenshots/main-light.png)
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
+width="211" alt="展开的侧栏在原生侧栏按钮旁显示自定义 Atlas 标识" src="docs/assets/screenshots/main-light.png"> </picture>
 
-[深色主题](docs/assets/screenshots/main-dark.png)
