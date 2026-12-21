@@ -4,10 +4,8 @@ import { byLabel, bySel, byText, open } from '../../../tools/dsh-web-drive/lib/p
 
 const url = process.env.SIDEBAR_BRAND_TEST_URL
 assert.ok(url, 'Set SIDEBAR_BRAND_TEST_URL to the disposable Web profile URL')
-const mode = process.argv[2] ?? 'standalone'
-assert.ok(mode === 'standalone' || mode === 'atlas', 'Expected standalone or atlas')
-const bundle = mode === 'atlas' ? 'dsh-atlas-visual' : 'dsh-sidebar-brand'
-const title = mode === 'atlas' ? 'Visual Modular Improvement Plan' : 'Sidebar brand'
+const bundle = 'dsh-sidebar-brand'
+const title = 'Sidebar brand'
 const page = await open(url, { viewport: { width: 1440, height: 900 } })
 const toggle = '[data-sidebar-toggle]'
 const expanded = '[data-slot="sidebar.brand.name"]'
@@ -74,9 +72,7 @@ try {
   await page.waitFor(`(${byLabel(`View ${title}`)}) !== null`)
   await click(byLabel(`View ${title}`))
   await page.waitFor(visible(input))
-  if (mode === 'standalone') {
-    await page.waitFor(`/Choose a local image below/.test(document.querySelector('[data-plugin-detail] [data-detail-document]')?.innerText ?? '')`)
-  }
+  await page.waitFor(`/Choose a local image below/.test(document.querySelector('[data-plugin-detail] [data-detail-document]')?.innerText ?? '')`)
   await selectFixture('./fixtures/brand.svg')
   await page.waitFor(imageReady('img[data-dsh-brand-name]'))
   assert.deepEqual(await page.eval(`(() => { const rect = document.querySelector('img[data-dsh-brand-name]').getBoundingClientRect(); return [rect.width, rect.height] })()`), [108, 24])
