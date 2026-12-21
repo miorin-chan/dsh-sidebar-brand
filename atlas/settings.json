@@ -5,6 +5,7 @@
     {
       "id": "enabled",
       "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#layout",
       "title": {
         "de": "Seitenleistenmarke",
         "en": "Sidebar brand",
