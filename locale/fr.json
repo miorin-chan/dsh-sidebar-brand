@@ -1,7 +1,6 @@
 {
   "meta": {
     "title": "Marque de la barre latérale",
-    "description": "Remplace ou masque la marque sans supprimer le bouton de la barre latérale.",
-    "detail": "docs/DETAIL.fr.md"
+    "description": "Remplacez le logo en haut de la barre latérale par votre image, ou masquez-le. Le bouton de la barre latérale reste en place."
   }
 }

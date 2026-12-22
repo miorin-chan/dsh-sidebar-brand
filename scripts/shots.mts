@@ -12,14 +12,15 @@ const brand = 'img[data-dsh-brand-name="image"]'
 let fixtureFile: string | undefined
 
 export default {
+  locales: ['zh', 'en'],
   async seed({ home }) {
     fixtureFile = join(home, 'atlas-wordmark.png')
     await writeFile(fixtureFile, Buffer.from(atlas, 'base64'), { flag: 'wx' })
   },
   scenes: [{
     id: 'main',
-    async capture(page) {
-      await openPluginDetail(page, 'sidebar-brand')
+    async capture(page, { locale, pick }) {
+      await openPluginDetail(page, 'sidebar-brand', locale)
       await page.waitFor(`Boolean(${bySel(picker)})`)
       assert.ok(fixtureFile, 'Expected the disposable wordmark fixture')
       await page.session.send('DOM.enable')
@@ -30,7 +31,7 @@ export default {
       assert.ok(input.nodeId, 'Expected the real file input')
       await page.session.send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [fixtureFile] })
       await page.waitFor(`(${bySel(`${settings} img.dsh-sb-preview-img`)})?.naturalWidth === 106`)
-      await returnToConversation(page)
+      await returnToConversation(page, locale)
       const toggle = bySel('button[data-sidebar-toggle]')
       await click(page, toggle, 'Collapse the native left sidebar')
       await pointerAway(page)
@@ -38,7 +39,7 @@ export default {
         const button = ${toggle}
         const icon = button?.querySelector('img[data-dsh-brand-mark="image"]')
         const label = button?.getAttribute('aria-label')
-        if (label !== '打开侧边栏' || !icon?.checkVisibility() || icon.currentSrc !== ${JSON.stringify(source)}) return false
+        if (label !== ${JSON.stringify(pick('打开侧边栏', 'Open sidebar'))} || !icon?.checkVisibility() || icon.currentSrc !== ${JSON.stringify(source)}) return false
         return { markMode: icon.dataset.dshBrandMark, sidebarToggle: label }
       })()`)
       await click(page, toggle, 'Reopen the native left sidebar')
@@ -49,7 +50,7 @@ export default {
         const button = ${toggle}
         const top = ${finder}
         if (!top || !image?.checkVisibility() || image.naturalHeight !== 24 || image.currentSrc !== ${JSON.stringify(source)}
-          || button?.getAttribute('aria-label') !== '收起侧边栏') return false
+          || button?.getAttribute('aria-label') !== ${JSON.stringify(pick('收起侧边栏', 'Collapse sidebar'))}) return false
         return { nameMode: image.dataset.dshBrandName, uploadedImage: [image.naturalWidth, image.naturalHeight],
           sidebarToggle: button.getAttribute('aria-label') }
       })()`)
