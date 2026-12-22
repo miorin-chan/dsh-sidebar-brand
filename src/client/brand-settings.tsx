@@ -77,6 +77,7 @@ export function ImageSettings({ preference, t }: { preference: Preference } & Pr
     <KnobsPanel
       scope={SCOPE}
       heading={t('sectionTitle')}
+      note={t('localOnly')}
       className="dsh-sb-panel"
       data-dsh-brand-settings=""
       styles={EXTRA_CSS}

@@ -1,6 +1,8 @@
+import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
+
 export const NS = 'dsh-sidebar-brand'
 
-type Label =
+type OwnLabel =
   | 'sectionTitle'
   | 'image'
   | 'hint'
@@ -11,7 +13,7 @@ type Label =
   | 'invalid'
   | 'saveError'
 
-export const LABELS = {
+export const LABELS = withKnobsLabels({
   en: {
     sectionTitle: 'Sidebar brand',
     image: 'Brand image',
@@ -100,10 +102,10 @@ export const LABELS = {
     invalid: 'Выберите корректный файл PNG, JPEG, WebP, SVG, GIF или AVIF размером до 1 МиБ.',
     saveError: 'Не удалось сохранить настройку изображения в браузере.',
   },
-} satisfies Record<string, Record<Label, string>>
+} satisfies Record<string, Record<OwnLabel, string>>)
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
-    [NS]: Label
+    [NS]: OwnLabel | 'localOnly'
   }
 }

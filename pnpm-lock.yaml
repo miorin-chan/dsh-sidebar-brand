@@ -36,8 +36,8 @@ importers:
         specifier: 0.3.0-rc.4
         version: 0.3.0-rc.4(26296f15bcffd6cc27541d437c9a75e9)
       '@miorin/dsh-plugin-knobs-ui':
-        specifier: 0.1.2
-        version: 0.1.2(react@19.3.1)
+        specifier: link:../../packages/dsh-plugin-knobs-ui
+        version: link:../../packages/dsh-plugin-knobs-ui
       '@types/node':
         specifier: 22.20.5
         version: 22.20.5
@@ -514,12 +514,6 @@ packages:
   '@eslint-community/regexpp@4.12.3':
     resolution: {integrity: sha512-R76UKbvsqI68DJJVTVyqFKqU98CN4+B+acxNfEA2IFarSzP0SjtKf/3+fFiXzTyv5Fj3PxLkGHe2wnVWWMxobQ==}
     engines: {node: ^12.0.0 || ^14.0.0 || >=16.0.0}
-
-  '@miorin/dsh-plugin-knobs-ui@0.1.2':
-    resolution: {integrity: sha512-ghisGa5cmpLpTg5So1NgY+fFbb7KWAvzHmlJPlmK3Wv9RoYcUZ3XgemhhcZui115Cn7CD1nzIFkG21TtLN46Bw==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-    peerDependencies:
-      react: ^18.3.0 || ^19.0.0
 
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
@@ -1128,10 +1122,6 @@ snapshots:
     optional: true
 
   '@eslint-community/regexpp@4.12.3': {}
-
-  '@miorin/dsh-plugin-knobs-ui@0.1.2(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
 
   '@sec-ant/readable-stream@0.4.1': {}
 
