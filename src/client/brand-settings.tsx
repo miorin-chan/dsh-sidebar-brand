@@ -8,7 +8,7 @@ import {
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { KNOBS_DANGER_CLASS, KnobItem, KnobRow, KnobsPanel } from '@miorin/dsh-plugin-knobs-ui'
 import { useRef, useState, useSyncExternalStore } from 'react'
-import { ACCEPT, chooseImage, imagePreference } from './image.js'
+import { ACCEPT, chooseImage, imagePreference, type ImageRejection } from './image.js'
 import type { NS } from './labels.js'
 
 export type Preference = ReturnType<typeof imagePreference>
@@ -71,7 +71,7 @@ export function ImageSettings({ preference, t }: { preference: Preference } & Pr
   const picker = useRef<HTMLInputElement>(null)
   const uploadButton = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<'invalid' | 'saveError' | null>(null)
+  const [error, setError] = useState<ImageRejection | 'saveError' | null>(null)
 
   return (
     <KnobsPanel
@@ -115,12 +115,13 @@ export function ImageSettings({ preference, t }: { preference: Preference } & Pr
                 setBusy(true)
                 setError(null)
                 try {
-                  const selected = await chooseImage(file, async (src) => {
+                  const choice = await chooseImage(file, async (src) => {
                     const candidate = new Image()
                     candidate.src = src
                     await candidate.decode()
                   })
-                  setError(selected === null ? 'invalid' : preference.write(selected) ? null : 'saveError')
+                  if (!choice.ok) setError(choice.reason)
+                  else if (!preference.write(choice.src)) setError('saveError')
                 } finally {
                   setBusy(false)
                 }

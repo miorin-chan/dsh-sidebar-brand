@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { byLabel, bySel, byText, open } from '../../../tools/dsh-web-drive/lib/page.mts'
 
 const url = process.env.SIDEBAR_BRAND_TEST_URL
@@ -41,7 +44,7 @@ const expand = async (keyboard = false) => {
   } else await click(bySel(toggle))
   await page.waitFor(`document.querySelector('${expanded}') !== null && !document.querySelector('[data-animating="true"]')`)
 }
-const selectFixture = async (file: string) => {
+const selectFixture = async (file: string | URL) => {
   const doc = await page.session.send('DOM.getDocument')
   const result = await page.session.send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: input })
   assert.ok(result.result.nodeId, 'native file input is present')
@@ -50,6 +53,13 @@ const selectFixture = async (file: string) => {
   })
   assert.equal(picked.error, undefined)
 }
+const rejected = async (reason: string) => {
+  await page.waitFor(`document.querySelector('[data-dsh-brand-settings] [role=alert]')?.textContent.includes(${JSON.stringify(reason)})`)
+  assert.ok(await page.eval(imageReady('img[data-dsh-brand-name]')), 'a rejected file preserves the existing image')
+}
+const temporary = await mkdtemp(join(tmpdir(), 'dsh-sidebar-brand-'))
+const oversized = pathToFileURL(join(temporary, 'oversized.png'))
+await writeFile(oversized, new Uint8Array(1024 * 1024 + 1))
 
 try {
   await page.waitFor(visible(toggle))
@@ -78,8 +88,11 @@ try {
   assert.deepEqual(await page.eval(`(() => { const rect = document.querySelector('img[data-dsh-brand-name]').getBoundingClientRect(); return [rect.width, rect.height] })()`), [108, 24])
   assert.equal(await page.eval(visible('img[data-dsh-brand-mark]')), false)
   await selectFixture('./fixtures/undecodable.svg')
-  await page.waitFor(visible('[data-dsh-brand-settings] [role=alert]'))
-  assert.ok(await page.eval(imageReady('img[data-dsh-brand-name]')), 'bad selection preserves the existing image')
+  await rejected('could not be opened')
+  await selectFixture(oversized)
+  await rejected('larger than 1 MiB')
+  await selectFixture('./verify-web.mts')
+  await rejected('not supported')
   await collapse()
   await page.waitFor(imageReady(`${toggle} img[data-dsh-brand-mark]`))
   assert.equal(await page.eval(`document.querySelector('${toggle} img').getBoundingClientRect().width`), 24)
@@ -87,7 +100,7 @@ try {
   await page.hover(bySel(toggle))
   await page.waitFor(visible(`${toggle} > svg`))
   await expand(true)
-  console.log('PASS file selection: wide image replaces logo and text, rail fits same image and retains hover affordance, invalid image preserves choice')
+  console.log('PASS file selection: wide image replaces logo and text, rail fits same image and retains hover affordance, each rejected file names its reason and preserves the choice')
 
   await click(bySel(brandSwitch))
   await page.waitFor(`document.querySelector('${brandSwitch}')?.getAttribute('aria-checked') === 'false' && !document.querySelector('[data-dsh-brand-name]')`)
@@ -114,4 +127,5 @@ try {
   throw error
 } finally {
   await page.close()
+  await rm(temporary, { recursive: true, force: true })
 }

@@ -4,8 +4,15 @@ const MAX_BYTES = 1024 * 1024
 const MAX_ENCODED = Math.ceil(MAX_BYTES / 3) * 4
 const STORAGE_KEY = 'dsh.sidebar-brand.image'
 
-export async function chooseImage(file: Blob, decode: (url: string) => Promise<void>): Promise<string | null> {
-  if (!TYPES.includes(file.type) || file.size === 0 || file.size > MAX_BYTES) return null
+export type ImageRejection = 'unsupportedType' | 'tooLarge' | 'unreadable'
+export type ImageChoice =
+  | { readonly ok: true, readonly src: string }
+  | { readonly ok: false, readonly reason: ImageRejection }
+
+export async function chooseImage(file: Blob, decode: (url: string) => Promise<void>): Promise<ImageChoice> {
+  if (!TYPES.includes(file.type)) return { ok: false, reason: 'unsupportedType' }
+  if (file.size > MAX_BYTES) return { ok: false, reason: 'tooLarge' }
+  if (file.size === 0) return { ok: false, reason: 'unreadable' }
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
     let binary = ''
@@ -14,9 +21,9 @@ export async function chooseImage(file: Blob, decode: (url: string) => Promise<v
     }
     const src = `data:${file.type};base64,${btoa(binary)}`
     await decode(src)
-    return src
+    return { ok: true, src }
   } catch {
-    return null
+    return { ok: false, reason: 'unreadable' }
   }
 }
 

@@ -1,4 +1,5 @@
 import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
+import type { ImageRejection } from './image.js'
 
 export const NS = 'dsh-sidebar-brand'
 
@@ -10,7 +11,7 @@ type OwnLabel =
   | 'replace'
   | 'preview'
   | 'clear'
-  | 'invalid'
+  | ImageRejection
   | 'saveError'
 
 export const LABELS = withKnobsLabels({
@@ -22,7 +23,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Replace',
     preview: 'Current preview',
     clear: 'Remove image',
-    invalid: 'Choose a valid PNG, JPEG, WebP, SVG, GIF or AVIF up to 1 MiB.',
+    unsupportedType: 'This file format is not supported. Choose a PNG, JPEG, WebP, SVG, GIF or AVIF image.',
+    tooLarge: 'This image is larger than 1 MiB. Choose a smaller image.',
+    unreadable: 'This image could not be opened. The file may be damaged. Choose another image.',
     saveError: 'The browser could not save the image preference.',
   },
   zh: {
@@ -33,7 +36,9 @@ export const LABELS = withKnobsLabels({
     replace: '更换图片',
     preview: '当前预览',
     clear: '移除图片',
-    invalid: '请选择不超过 1 MiB 的有效 PNG、JPEG、WebP、SVG、GIF 或 AVIF 图片。',
+    unsupportedType: '不支持这种文件格式。请选择 PNG、JPEG、WebP、SVG、GIF 或 AVIF 图片。',
+    tooLarge: '图片超过 1 MiB。请选择更小的图片。',
+    unreadable: '无法打开这张图片，文件可能已损坏。请换一张图片。',
     saveError: '浏览器无法保存图片设置。',
   },
   ja: {
@@ -44,7 +49,9 @@ export const LABELS = withKnobsLabels({
     replace: '画像を変更',
     preview: '現在のプレビュー',
     clear: '画像を削除',
-    invalid: '1 MiB 以下の有効な PNG、JPEG、WebP、SVG、GIF、AVIF を選択してください。',
+    unsupportedType: 'このファイル形式には対応していません。PNG、JPEG、WebP、SVG、GIF、AVIF の画像を選択してください。',
+    tooLarge: '画像が 1 MiB を超えています。より小さい画像を選択してください。',
+    unreadable: 'この画像を開けませんでした。ファイルが破損している可能性があります。別の画像を選択してください。',
     saveError: 'ブラウザーに画像設定を保存できませんでした。',
   },
   de: {
@@ -55,7 +62,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Ersetzen',
     preview: 'Aktuelle Vorschau',
     clear: 'Bild entfernen',
-    invalid: 'Wähle eine gültige PNG-, JPEG-, WebP-, SVG-, GIF- oder AVIF-Datei bis 1 MiB.',
+    unsupportedType: 'Dieses Dateiformat wird nicht unterstützt. Wähle ein PNG-, JPEG-, WebP-, SVG-, GIF- oder AVIF-Bild.',
+    tooLarge: 'Dieses Bild ist größer als 1 MiB. Wähle ein kleineres Bild.',
+    unreadable: 'Dieses Bild konnte nicht geöffnet werden. Die Datei ist möglicherweise beschädigt. Wähle ein anderes Bild.',
     saveError: 'Der Browser konnte die Bildeinstellung nicht speichern.',
   },
   es: {
@@ -66,7 +75,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Reemplazar',
     preview: 'Vista previa actual',
     clear: 'Quitar imagen',
-    invalid: 'Elige un PNG, JPEG, WebP, SVG, GIF o AVIF válido de hasta 1 MiB.',
+    unsupportedType: 'Este formato de archivo no es compatible. Elige una imagen PNG, JPEG, WebP, SVG, GIF o AVIF.',
+    tooLarge: 'Esta imagen supera 1 MiB. Elige una imagen más pequeña.',
+    unreadable: 'No se pudo abrir esta imagen. Es posible que el archivo esté dañado. Elige otra imagen.',
     saveError: 'El navegador no pudo guardar la preferencia de imagen.',
   },
   fr: {
@@ -77,7 +88,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Remplacer',
     preview: 'Aperçu actuel',
     clear: 'Supprimer l’image',
-    invalid: 'Choisissez un fichier PNG, JPEG, WebP, SVG, GIF ou AVIF valide de 1 Mio maximum.',
+    unsupportedType: 'Ce format de fichier n’est pas pris en charge. Choisissez une image PNG, JPEG, WebP, SVG, GIF ou AVIF.',
+    tooLarge: 'Cette image dépasse 1 Mio. Choisissez une image plus petite.',
+    unreadable: 'Impossible d’ouvrir cette image. Le fichier est peut-être endommagé. Choisissez une autre image.',
     saveError: 'Le navigateur n’a pas pu enregistrer ce réglage.',
   },
   pt: {
@@ -88,7 +101,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Substituir',
     preview: 'Pré-visualização atual',
     clear: 'Remover imagem',
-    invalid: 'Escolha um PNG, JPEG, WebP, SVG, GIF ou AVIF válido de até 1 MiB.',
+    unsupportedType: 'Este formato de arquivo não é compatível. Escolha uma imagem PNG, JPEG, WebP, SVG, GIF ou AVIF.',
+    tooLarge: 'Esta imagem tem mais de 1 MiB. Escolha uma imagem menor.',
+    unreadable: 'Não foi possível abrir esta imagem. O arquivo pode estar danificado. Escolha outra imagem.',
     saveError: 'O navegador não conseguiu salvar a preferência de imagem.',
   },
   ru: {
@@ -99,7 +114,9 @@ export const LABELS = withKnobsLabels({
     replace: 'Заменить',
     preview: 'Текущий предпросмотр',
     clear: 'Удалить изображение',
-    invalid: 'Выберите корректный файл PNG, JPEG, WebP, SVG, GIF или AVIF размером до 1 МиБ.',
+    unsupportedType: 'Этот формат файла не поддерживается. Выберите изображение PNG, JPEG, WebP, SVG, GIF или AVIF.',
+    tooLarge: 'Размер изображения превышает 1 МиБ. Выберите изображение меньшего размера.',
+    unreadable: 'Не удалось открыть изображение. Возможно, файл повреждён. Выберите другое изображение.',
     saveError: 'Не удалось сохранить настройку изображения в браузере.',
   },
 } satisfies Record<string, Record<OwnLabel, string>>)

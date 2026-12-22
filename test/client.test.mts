@@ -110,7 +110,13 @@ for (const bundleName of [BRAND, ATLAS]) {
       { name: 'sidebar.brand.name', priority: -10 },
       { name: 'plugins.bundle.config', key: BRAND, locale: 'dsh-sidebar-brand' },
     ])
-    assert.equal(Object.keys(locales.get('dsh-sidebar-brand')).length, 8)
+    const labels: Record<string, Record<string, string>> = locales.get('dsh-sidebar-brand')
+    assert.equal(Object.keys(labels).length, 8)
+    for (const [locale, { unsupportedType, tooLarge, unreadable, saveError }] of Object.entries(labels)) {
+      const messages = [unsupportedType, tooLarge, unreadable, saveError]
+      assert.ok(messages.every(Boolean), locale)
+      assert.equal(new Set(messages).size, messages.length, `${locale} names each failure separately`)
+    }
     assert.deepEqual(counts(), [3, 1, 1])
     await change(brandRow(false))
     assert.deepEqual(counts(), [0, 0, 0])
@@ -197,16 +203,23 @@ test('settings page renders card layout, native primitives, preview, and clear a
   }
 })
 
-test('validates type, size and browser decoding before replacing an existing image', async () => {
+test('accepts a decodable image and names why any other file is rejected', async () => {
   const svg = new Blob(['<svg/>'], { type: 'image/svg+xml' })
-  assert.equal(await chooseImage(svg, async (src) => {
-    assert.equal(src, 'data:image/svg+xml;base64,PHN2Zy8+')
-  }), 'data:image/svg+xml;base64,PHN2Zy8+')
-  assert.equal(await chooseImage(svg, async () => { throw new Error('decode failed') }), null)
-  for (const file of [new Blob(['<svg/>'], { type: 'text/html' }), new Blob([], { type: 'image/png' }),
-    new Blob([new Uint8Array(1024 * 1024 + 1)], { type: 'image/png' })]) {
+  const src = 'data:image/svg+xml;base64,PHN2Zy8+'
+  assert.deepEqual(await chooseImage(svg, async (url) => { assert.equal(url, src) }), { ok: true, src })
+  const full = new Blob([new Uint8Array(1024 * 1024)], { type: 'image/png' })
+  assert.equal((await chooseImage(full, async () => {})).ok, true)
+  assert.deepEqual(await chooseImage(svg, async () => { throw new Error('decode failed') }), { ok: false, reason: 'unreadable' })
+
+  const oversized = new Uint8Array(1024 * 1024 + 1)
+  for (const [file, reason] of [
+    [new Blob(['<svg/>'], { type: 'text/html' }), 'unsupportedType'],
+    [new Blob([oversized], { type: '' }), 'unsupportedType'],
+    [new Blob([oversized], { type: 'image/png' }), 'tooLarge'],
+    [new Blob([], { type: 'image/png' }), 'unreadable'],
+  ] as const) {
     let decoded = false
-    assert.equal(await chooseImage(file, async () => { decoded = true }), null)
+    assert.deepEqual(await chooseImage(file, async () => { decoded = true }), { ok: false, reason })
     assert.equal(decoded, false)
   }
 })
