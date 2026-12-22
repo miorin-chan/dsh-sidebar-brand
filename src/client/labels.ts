@@ -42,7 +42,7 @@ export const LABELS = withKnobsLabels({
     saveError: '浏览器无法保存图片设置。',
   },
   ja: {
-    sectionTitle: 'サイドバーブランド',
+    sectionTitle: 'サイドバーのブランド',
     image: 'ブランド画像',
     hint: '1 MiB 以下のローカル画像を選択してください。画像がなければブランドを非表示にします。',
     choose: '画像を選択',
@@ -55,7 +55,7 @@ export const LABELS = withKnobsLabels({
     saveError: 'ブラウザーに画像設定を保存できませんでした。',
   },
   de: {
-    sectionTitle: 'Seitenleisten-Marke',
+    sectionTitle: 'Seitenleistenmarke',
     image: 'Markenbild',
     hint: 'Wählen Sie ein lokales Bild bis 1 MiB. Ohne Bild wird die Marke ausgeblendet.',
     choose: 'Bild wählen',
