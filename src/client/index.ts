@@ -74,7 +74,7 @@ function* installPresentation(ctx: Context, preference: Preference) {
   ))
 }
 
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginManager']
 
 export function apply(ctx: Context) {
   const preference = imagePreference(window)

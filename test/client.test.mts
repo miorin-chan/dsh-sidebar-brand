@@ -102,7 +102,7 @@ for (const bundleName of [BRAND, ATLAS]) {
     }
     const counts = () => [slots.size, styles.size, locales.size]
 
-    assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote', 'remote.pluginManager'])
+    assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote', 'remote:pluginManager'])
     plugin.apply(ctx)
     await Promise.resolve()
     assert.deepEqual([...slots.values()], [
