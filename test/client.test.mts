@@ -1,205 +1,145 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import * as React from 'react'
-import * as runtime from 'react/jsx-runtime'
+import {
+  assertEightLocaleParity,
+  createTestContext,
+  installDomEnvironment,
+  loadClientBundle,
+} from '@miorin/dsh-plugin-test-kit'
 import { chooseImage, imagePreference } from '../src/client/image.ts'
-
-let registration
-const styles = new Set()
-globalThis.document = {
-  createElement: () => ({ remove() { styles.delete(this) } }),
-  head: { append(style) { styles.add(style) } },
-}
-globalThis.window = { __ModuleLoader__: { load(entry) { registration = entry } } }
-await import('../client.js')
-assert.equal(registration.id, '@miorin/dsh-sidebar-brand')
-
-const fakePrimitives = {
-  Button({ variant, size, icon, className, children, ...rest }) {
-    return React.createElement(
-      'button',
-      { type: 'button', 'data-variant': variant, 'data-size': size, className, ...rest },
-      icon ?? null,
-      children,
-    )
-  },
-  StateDot({ state, size, className }) {
-    return React.createElement('span', { 'data-state-dot': state, 'data-size': size ?? '', className, 'aria-hidden': 'true' })
-  },
-  IconPersonalizationOutlineMedium: (props) => React.createElement('svg', { 'data-icon': 'personalization', ...props }),
-  IconUploadOutlineMedium: (props) => React.createElement('svg', { 'data-icon': 'upload', ...props }),
-  IconTrashOutlineRegular: (props) => React.createElement('svg', { 'data-icon': 'trash', ...props }),
-}
-
-const plugin = registration.factory((name) => {
-  if (name === 'react') return React
-  if (name === 'react/jsx-runtime') return runtime
-  if (name === '@deepseek-ai/dsh-client-ui-primitives') return fakePrimitives
-  throw new Error(`Unexpected module request: ${name}`)
-})
 
 const BRAND = '@miorin/dsh-sidebar-brand'
 const ATLAS = '@miorin/dsh-atlas-visual'
+const loaded = loadClientBundle(new URL('../client.js', import.meta.url), {
+  expectedId: BRAND,
+})
+
 const brandRow = (enabled: boolean) => ({
   entryId: 'include:dsh-sidebar-brand', patchId: 'dsh-sidebar-brand', moduleName: BRAND,
   enabled, fiberPhase: enabled ? 'active' : null,
 })
 
-function findElements(node: unknown, predicate: (el: React.ReactElement) => boolean): React.ReactElement[] {
-  const found: React.ReactElement[] = []
-  const visit = (item: unknown): void => {
-    if (Array.isArray(item)) {
-      for (const child of item) visit(child)
-      return
-    }
-    if (!React.isValidElement(item)) return
-    if (typeof item.type === 'function' && ['KnobsPanel', 'KnobRow', 'KnobItem'].includes(item.type.name)) {
-      visit((item.type as (props: Record<string, unknown>) => unknown)(item.props as Record<string, unknown>))
-      return
-    }
-    if (predicate(item)) found.push(item)
-    const props = item.props as { children?: unknown; icon?: unknown }
-    if (props.icon !== undefined) visit(props.icon)
-    if (props.children !== undefined) visit(props.children)
-  }
-  visit(node)
-  return found
-}
-
 for (const bundleName of [BRAND, ATLAS]) {
   test(`${bundleName}: follows the brand row through disable, re-enable and bundle removal`, async () => {
-    const disposers: (() => void)[] = []
-    const slots = new Map<string, Record<string, unknown>>()
-    const locales = new Map()
+    const dom = installDomEnvironment({ fromUrl: import.meta.url })
     const otherRow = { ...brandRow(true), entryId: 'include:other', patchId: 'other', moduleName: '@miorin/other' }
     let brand: ReturnType<typeof brandRow> | undefined = brandRow(true)
     let listener: (() => void) | undefined
-    const ctx = {
-      remote: {
-        $on(event, callback) {
-          assert.equal(event, 'plugin-manager/changed')
-          listener = callback
-          return () => { listener = undefined }
-        },
-        pluginManager: {
-          listPlugins: async () => ({ ok: true, value: brand ? [otherRow, brand] : [otherRow] }),
-          // The bundle stays selected when just the row is disabled. Under Atlas there is no standalone bundle.
-          listBundles: async () => ({ ok: true, value: [{ name: bundleName, enabled: brand !== undefined }] }),
+    const ctx = createTestContext({
+      services: {
+        remote: {
+          $on(event: string, callback: () => void) {
+            assert.equal(event, 'plugin-manager/changed')
+            listener = callback
+            return () => { listener = undefined }
+          },
+          pluginManager: {
+            listPlugins: async () => ({ ok: true, value: brand ? [otherRow, brand] : [otherRow] }),
+            // The bundle stays selected when just the row is disabled. Under Atlas there is no standalone bundle.
+            listBundles: async () => ({ ok: true, value: [{ name: bundleName, enabled: brand !== undefined }] }),
+          },
         },
       },
-      effect: (install) => disposers.push(install()),
-      locale: { register(ns, labels) { locales.set(ns, labels); return () => locales.delete(ns) } },
-      slots: {
-        inject(name, install) { assert.equal(typeof name, 'string'); return install() },
-        register(options) { slots.set(options.name, options); return () => slots.delete(options.name) },
-      },
-    }
+    })
     const change = async (row: typeof brand) => {
       brand = row
       assert.ok(listener)
       listener()
       await Promise.resolve()
     }
-    const counts = () => [slots.size, styles.size, locales.size]
+    const counts = () => [ctx.slots.size, document.head.querySelectorAll('style').length, ctx.locale.namespaceCount]
 
-    assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote', 'remote:pluginManager'])
-    plugin.apply(ctx)
-    await Promise.resolve()
-    assert.deepEqual([...slots.values()], [
-      { name: 'sidebar.brand.mark', priority: -10 },
-      { name: 'sidebar.brand.name', priority: -10 },
-      { name: 'plugins.bundle.config', key: BRAND, locale: 'dsh-sidebar-brand' },
-    ])
-    const labels: Record<string, Record<string, string>> = locales.get('dsh-sidebar-brand')
-    assert.equal(Object.keys(labels).length, 8)
-    for (const [locale, { unsupportedType, tooLarge, unreadable, saveError }] of Object.entries(labels)) {
-      const messages = [unsupportedType, tooLarge, unreadable, saveError]
-      assert.ok(messages.every(Boolean), locale)
-      assert.equal(new Set(messages).size, messages.length, `${locale} names each failure separately`)
+    try {
+      assert.deepEqual(loaded.plugin.inject, ['slots', 'locale', 'remote', 'remote:pluginManager'])
+      loaded.plugin.apply(ctx)
+      await Promise.resolve()
+      assert.deepEqual(
+        [
+          ctx.slots.get('sidebar.brand.mark')?.options,
+          ctx.slots.get('sidebar.brand.name')?.options,
+          ctx.slots.get('plugins.bundle.config')?.options,
+        ],
+        [
+          { name: 'sidebar.brand.mark', priority: -10 },
+          { name: 'sidebar.brand.name', priority: -10 },
+          { name: 'plugins.bundle.config', key: BRAND, locale: 'dsh-sidebar-brand' },
+        ],
+      )
+      const labels = ctx.locale.getNamespace('dsh-sidebar-brand')
+      assertEightLocaleParity(labels)
+      for (const [locale, { unsupportedType, tooLarge, unreadable, saveError }] of Object.entries(labels)) {
+        const messages = [unsupportedType, tooLarge, unreadable, saveError]
+        assert.ok(messages.every(Boolean), locale)
+        assert.equal(new Set(messages).size, messages.length, `${locale} names each failure separately`)
+      }
+      assert.deepEqual(counts(), [3, 1, 1])
+      await change(brandRow(false))
+      assert.deepEqual(counts(), [0, 0, 0])
+      await change(brandRow(true))
+      assert.deepEqual(counts(), [3, 1, 1])
+      await change(undefined)
+      assert.deepEqual(counts(), [0, 0, 0])
+      const pending = change(brandRow(true))
+      ctx.disposeSync()
+      await pending
+      assert.deepEqual(counts(), [0, 0, 0])
+      ctx.assertClean()
+      assert.equal(listener, undefined)
+    } finally {
+      dom.restore()
     }
-    assert.deepEqual(counts(), [3, 1, 1])
-    await change(brandRow(false))
-    assert.deepEqual(counts(), [0, 0, 0])
-    await change(brandRow(true))
-    assert.deepEqual(counts(), [3, 1, 1])
-    await change(undefined)
-    assert.deepEqual(counts(), [0, 0, 0])
-    const pending = change(brandRow(true))
-    for (const dispose of disposers.reverse()) dispose()
-    await pending
-    assert.deepEqual(counts(), [0, 0, 0])
-    assert.equal(listener, undefined)
   })
 }
 
 test('settings page renders card layout, native primitives, preview, and clear action', () => {
-  const storage = new Map<string, string>()
-  const prevWindow = globalThis.window
-  const stubReact = {
-    ...React,
-    useRef: (initial: unknown) => ({ current: initial }),
-    useState: (initial: unknown) => [initial, () => {}],
-    useSyncExternalStore: (_sub: unknown, getSnapshot: () => unknown) => getSnapshot(),
-  }
-  const stubPlugin = registration.factory((name) => {
-    if (name === 'react') return stubReact
-    if (name === 'react/jsx-runtime') return runtime
-    if (name === '@deepseek-ai/dsh-client-ui-primitives') return fakePrimitives
-    throw new Error(`Unexpected module request: ${name}`)
-  })
-  const registered: { render?: (props: unknown) => React.ReactNode } = {}
-  const disposers: (() => void)[] = []
-  globalThis.window = {
-    localStorage: {
-      getItem: (k: string) => storage.get(k) ?? null,
-      setItem: (k: string, v: string) => { storage.set(k, v) },
-      removeItem: (k: string) => { storage.delete(k) },
-    },
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  } as unknown as Window & typeof globalThis
-  try {
-    stubPlugin.apply({
+  const dom = installDomEnvironment({ fromUrl: import.meta.url })
+  const roots = loaded.createRootManager()
+  const ctx = createTestContext({
+    services: {
       remote: {
         $on: () => () => {},
         pluginManager: { listPlugins: async () => ({ ok: true, value: [] }) },
       },
-      effect: (install: () => () => void) => disposers.push(install()),
-      locale: { register: () => () => {} },
-      slots: {
-        inject: (_name: string, install: () => () => void) => install(),
-        register(options: { name: string }, component: (props: unknown) => React.ReactNode) {
-          if (options.name === 'plugins.bundle.config') registered.render = component
-          return () => {}
-        },
-      },
-    })
-    assert.ok(registered.render)
-    assert.equal(registered.render({ view: 'summary', t: String }), null)
+    },
+  })
+  try {
+    loaded.plugin.apply(ctx)
+    const entry = ctx.slots.require('plugins.bundle.config')
 
-    const emptyTree = registered.render({ view: 'page', t: String }) as React.ReactElement
-    const rawEmpty = (emptyTree.type as (props: unknown) => React.ReactElement)(emptyTree.props)
-    const emptyEl = (rawEmpty.type as (props: unknown) => React.ReactElement)(rawEmpty.props)
-    assert.equal((emptyEl.props as Record<string, unknown>)['data-dsh-brand-settings'], '')
-    const styleEl = findElements(emptyEl, el => el.type === 'style')[0]
-    const cssText = String((styleEl.props as { children?: unknown }).children ?? '')
+    const summary = roots.mountSlot(entry, { ownerProps: { view: 'summary', t: String } })
+    assert.equal(summary.container.innerHTML, '')
+    summary.unmount()
+
+    const page = roots.mountSlot(entry, { ownerProps: { view: 'page', t: String } })
+    const panel = page.container.querySelector('[data-dsh-brand-settings]')
+    assert.ok(panel)
+    const styleEl = page.container.querySelector('style')
+    assert.ok(styleEl)
+    const cssText = styleEl.textContent ?? ''
     assert.match(cssText, /@media \(hover: hover\)/)
     assert.match(cssText, /--dsw-focus-ring-color/)
     assert.match(cssText, /@container \(max-width: 440px\)/)
     assert.match(cssText, /\[data-dsh-aggregate-member\]/)
-    assert.equal(findElements(emptyEl, el => el.type === 'input' && (el.props as { type?: string }).type === 'file').length, 1)
-    assert.equal(findElements(emptyEl, el => el.type === fakePrimitives.Button).length, 1)
+    assert.equal(page.container.querySelectorAll('input[type="file"]').length, 1)
+    assert.equal(page.container.querySelectorAll('button').length, 1)
+    assert.ok(!page.container.querySelector('img'))
 
-    storage.set('dsh.sidebar-brand.image', 'data:image/png;base64,YQ==')
-    const filledTree = registered.render({ view: 'page', t: String }) as React.ReactElement
-    const filledEl = (filledTree.type as (props: unknown) => React.ReactElement)(filledTree.props)
-    assert.equal(findElements(filledEl, el => el.type === 'img').length, 1)
-    const buttons = findElements(filledEl, el => el.type === fakePrimitives.Button)
+    const image = 'data:image/png;base64,YQ=='
+    dom.localStorage.setItem('dsh.sidebar-brand.image', image)
+    roots.act(() => {
+      dom.dispatchStorageEvent({ key: 'dsh.sidebar-brand.image', newValue: image })
+    })
+    assert.equal(page.container.querySelectorAll('img').length, 1)
+    const buttons = page.container.querySelectorAll('button')
     assert.equal(buttons.length, 2)
-    assert.equal((buttons[1].props as { className?: string }).className, 'knobs-danger')
-    for (const dispose of disposers.reverse()) dispose()
+    assert.equal(buttons[1].className, 'knobs-danger')
+
+    roots.unmountAll()
+    ctx.disposeSync()
+    ctx.assertClean()
   } finally {
-    globalThis.window = prevWindow
+    roots.unmountAll()
+    dom.restore()
   }
 })
 
