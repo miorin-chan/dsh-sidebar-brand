@@ -19,14 +19,18 @@ const PRIORITY = -10 // Single slots use the lowest priority. The shipped occupa
 // @deepseek-ai/dsh-client-ui-sidebar 0.2.2-rc.5, src/client/SidebarRoot.tsx and
 // SidebarRoot.module.css: the host owns the brand button, drag row, and rail toggle.
 // Scope layout to our own slot markers and semantic host attributes (no generated class names).
+// A `:has()` left of a combinator makes any change under it restyle every element the rule could reach.
+// Each element looks for the markers itself. The toggle's icon follows its mark and cannot, so the toggle passes
+// the state down, and its repeated attribute keeps the priority that `:has()` gave the rule.
 const STYLES = `
   [data-dsh-brand-mark], [data-dsh-brand-name='hidden'] { display: none; }
   [data-sidebar-toggle] [data-dsh-brand-mark='image'] { display: block; }
-  button[data-sidebar-toggle]:has([data-dsh-brand-mark='hidden']) > svg[data-icon='dsw-icon-panel-left-outline-regular'] {
-    display: block;
+  button[data-sidebar-toggle]:has([data-dsh-brand-mark='hidden']) { --dsh-sidebar-brand-mark: hidden; }
+  @container style(--dsh-sidebar-brand-mark: hidden) {
+    button[data-sidebar-toggle][data-sidebar-toggle] > svg[data-icon='dsw-icon-panel-left-outline-regular'] { display: block; }
   }
   span[aria-hidden='true']:has(> span [data-dsh-brand-name='image']) { inline-size: 100%; }
-  span[aria-hidden='true']:has(> span [data-dsh-brand-name='image']) > span:has([data-dsh-brand-mark]) { display: none; }
+  span[aria-hidden='true'] > span:has([data-dsh-brand-mark]):has(+ span [data-dsh-brand-name='image']) { display: none; }
   [data-dsh-brand-name='image'] { display: block; max-inline-size: 100%; }
   :is(button, span):has(> span[aria-hidden='true'] [data-dsh-brand-name='hidden']) { display: none; }
   [data-window-drag]:has(> :is(button, span) > span[aria-hidden='true'] [data-dsh-brand-name='hidden']):not(:has([data-sidebar-toggle])) {
