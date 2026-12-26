@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 — 2026-12-26
+
+- Support the DSH 0.4.0 release line (colon separator for remote service key).
+
 ## 0.1.4 — 2026-12-22
 
 - Explain whether a rejected image has an unsupported format, is larger than 1 MiB, or cannot be opened.
