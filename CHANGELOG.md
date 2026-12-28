@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 — 2026-12-28
+
+- Limit style recalculation to the sidebar logo and name when the branding changes.
+
 ## 0.1.5 — 2026-12-26
 
 - Support the DSH 0.4.0 release line (colon separator for remote service key).
