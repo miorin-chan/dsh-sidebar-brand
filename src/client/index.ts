@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { createElement as h, useSyncExternalStore } from 'react'
+import { mountPluginStyle } from '@miorin/dsh-client-micro-ui/style'
 import { ImageSettings, type Preference } from './brand-settings.js'
 import { imagePreference } from './image.js'
 import { LABELS, NS } from './labels.js'
@@ -46,10 +47,8 @@ const BUNDLE = `@miorin/${NS}`
 
 function* installPresentation(ctx: Context, preference: Preference) {
   yield ctx.locale.register(NS, LABELS)
-  const sheet = document.createElement('style')
-  sheet.textContent = STYLES
-  document.head.append(sheet)
-  yield () => sheet.remove()
+  const unmountStyle = mountPluginStyle(NS, STYLES)
+  yield unmountStyle
   yield ctx.slots.inject(MARK, () => ctx.slots.register({ name: MARK, priority: PRIORITY },
     function BrandMark({ size }: PropsRuntime<typeof MARK>) {
       const image = useSyncExternalStore(preference.subscribe, preference.read)
