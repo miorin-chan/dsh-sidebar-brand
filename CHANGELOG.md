@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 — 2026-12-29
+
+- Mount styles via shared mountPluginStyle with data-plugin attribution.
+
 ## 0.1.6 — 2026-12-28
 
 - Limit style recalculation to the sidebar logo and name when the branding changes.
