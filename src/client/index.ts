@@ -45,7 +45,7 @@ const STYLES = `
 
 const BUNDLE = `@miorin/${NS}`
 
-function* installPresentation(ctx: Context, preference: Preference) {
+function* installPresentation(ctx: PluginContext, preference: Preference) {
   yield ctx.locale.register(NS, LABELS)
   const unmountStyle = mountPluginStyle(NS, STYLES)
   yield unmountStyle
@@ -77,9 +77,10 @@ function* installPresentation(ctx: Context, preference: Preference) {
   ))
 }
 
-export const inject = ['slots', 'locale', 'remote', 'remote:pluginManager']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginManager'] satisfies (keyof Context | 'remote:pluginManager')[]
+type PluginContext = Pick<Context, Extract<(typeof inject)[number], keyof Context> | 'effect'>
 
-export function apply(ctx: Context) {
+export function apply(ctx: PluginContext) {
   const preference = imagePreference(window)
   ctx.effect(() => {
     let presentation: (() => void)[] | undefined
