@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-sidebar-brand",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "license": "MIT",
   "description": "Replaces or hides the sidebar brand while preserving the sidebar toggle.",
   "type": "module",
